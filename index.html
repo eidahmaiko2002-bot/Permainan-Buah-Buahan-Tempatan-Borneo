@@ -1,0 +1,871 @@
+<!--
+    =============================================================================================
+    PANDUAN PENGGUNAAN ASET (GAMBAR):
+    =============================================================================================
+    Fail ini kini menjana imej buah-buahan secara automatik menggunakan Gemini API.
+    Anda TIDAK PERLU lagi meletakkan fail imej di dalam folder 'assets/'.
+
+    Arahan penjanaan (prompt) untuk setiap buah-buahan boleh dilihat dalam pembolehubah FRUITS.
+    =============================================================================================
+-->
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kuiz Buah-buahan Borneo (Untuk Kanak-kanak)</title>
+    <style>
+        /* Tetapan Asas dan Global */
+        :root {
+            /* Palet Warna Ceria */
+            --primary: #FF7F50; /* Coral Cerah - Menarik Perhatian */
+            --secondary: #FFD700; /* Emas Ceria - Latar Belakang Butang */
+            --tertiary: #4682B4; /* Biru Keluli - Butang Seterusnya */
+            --correct: #4CAF50; /* Hijau Betul Yang Jelas */
+            --wrong: #F44336; /* Merah Salah Yang Jelas */
+            --bg-color: #F0F8FF; /* Latar Belakang Putih Kebiruan */
+            --container-bg: #FFFFFF; /* Kontainer Putih */
+            --text-color: #333333; /* Teks Gelap */
+            --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+
+        body {
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        /* Kontainer Utama Permainan */
+        #game-container {
+            width: 95%;
+            max-width: 600px;
+            background-color: var(--container-bg);
+            border-radius: 25px;
+            box-shadow: var(--shadow-lg);
+            padding: 25px;
+            margin: 20px auto;
+            border: 5px solid var(--primary); /* Border berwarna terang */
+            transition: all 0.3s ease-in-out;
+        }
+
+        /* Header UI (Skor & Kawalan) */
+        #header-ui {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            font-weight: 800;
+            font-size: 1.2rem;
+            color: var(--primary);
+        }
+
+        /* Kawalan (Mute/Hint) */
+        #controls button {
+            background-color: var(--secondary);
+            color: var(--text-color);
+            border: none;
+            padding: 10px 15px;
+            margin-left: 10px;
+            border-radius: 15px;
+            font-size: 1rem;
+            cursor: pointer;
+            box-shadow: var(--shadow-md);
+            transition: all 0.2s;
+            touch-action: manipulation;
+            font-weight: 700;
+        }
+
+        #controls button:hover, #controls button:focus {
+            background-color: #FFC700;
+            transform: translateY(-2px);
+            box-shadow: 0 8px 10px -2px rgba(0, 0, 0, 0.15);
+            outline: 3px solid var(--primary);
+        }
+
+        /* Progress Bar */
+        #progress-container {
+            height: 12px;
+            background-color: #E0FFFF; /* Azure Pale */
+            border-radius: 6px;
+            margin-top: 10px;
+            overflow: hidden;
+            box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.15);
+        }
+
+        #progress-bar {
+            height: 100%;
+            width: 0%;
+            background-color: var(--primary);
+            border-radius: 6px;
+            transition: width 0.4s ease-out;
+        }
+
+        /* Bahagian Soalan */
+        #question-screen {
+            display: none;
+            text-align: center;
+        }
+
+        #question-number {
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: var(--tertiary);
+            margin-bottom: 15px;
+        }
+
+        /* Kontainer Imej, Placeholder dan Loading */
+        #image-container {
+            width: 100%;
+            height: 250px; /* Saiz yang lebih besar dan konsisten */
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            margin-bottom: 25px;
+            border: 4px dashed #9370DB; /* Lavender Cerah */
+            border-radius: 20px;
+            overflow: hidden;
+            background-color: #E6E6FA; /* Lavender */
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        #fruit-image {
+            max-width: 95%;
+            max-height: 95%;
+            display: block;
+            border-radius: 15px;
+            object-fit: contain;
+        }
+        
+        /* Loading State */
+        .loading-state {
+            font-size: 1.1rem;
+            color: var(--tertiary);
+            animation: blink 1s infinite alternate;
+        }
+        @keyframes blink {
+            from { opacity: 1; }
+            to { opacity: 0.5; }
+        }
+
+        /* Styling for missing image (error/placeholder) */
+        #fruit-image.error-state {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 100%;
+            height: 100%;
+            background-color: #FFFACD;
+            color: #DAA520;
+            font-size: 1.2rem;
+            font-style: italic;
+            line-height: 1.5;
+            padding: 10px;
+            text-align: center;
+        }
+
+        /* Kontainer Pilihan Jawapan */
+        #choices-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .choice-button {
+            background-color: #6495ED; /* Biru Jagung */
+            color: white;
+            border: none;
+            padding: 20px;
+            border-radius: 20px;
+            font-size: 1.2rem;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 5px 0 0 #4169E1; /* Shadow bawah untuk kesan 3D */
+            transition: all 0.1s;
+            text-align: center;
+            min-height: 70px; /* Target tap yang besar */
+            touch-action: manipulation;
+        }
+
+        .choice-button:hover:not(.disabled), .choice-button:focus:not(.disabled) {
+            background-color: #4169E1;
+            transform: translateY(2px);
+            box-shadow: 0 3px 0 0 #4169E1;
+            outline: none;
+        }
+
+        .choice-button.disabled {
+            cursor: default;
+            opacity: 0.8;
+            pointer-events: none;
+        }
+
+        /* Feedback Jawapan */
+        .choice-button.correct {
+            background-color: var(--correct) !important;
+            box-shadow: 0 5px 0 0 #388E3C !important;
+            animation: pulse-correct 0.8s ease-out;
+            transform: scale(1.05);
+        }
+
+        .choice-button.wrong {
+            background-color: var(--wrong) !important;
+            box-shadow: 0 5px 0 0 #D32F2F !important;
+            animation: shake 0.5s;
+        }
+
+        .feedback-icon {
+            margin-left: 8px;
+            font-size: 1.5rem;
+            display: inline-block;
+        }
+
+        @keyframes pulse-correct {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.08); }
+            100% { transform: scale(1.05); }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0) scale(1.0); }
+            20%, 60% { transform: translateX(-8px) scale(1.0); }
+            40%, 80% { transform: translateX(8px) scale(1.0); }
+        }
+
+        /* Butang Seterusnya */
+        #next-button {
+            display: none;
+            width: 100%;
+            margin-top: 25px;
+            padding: 18px;
+            background-color: var(--tertiary);
+            color: white;
+            border: none;
+            border-radius: 20px;
+            font-size: 1.3rem;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 5px 0 0 #315C88;
+            transition: all 0.15s;
+        }
+
+        #next-button:hover {
+            background-color: #315C88;
+            transform: translateY(2px);
+            box-shadow: 0 3px 0 0 #315C88;
+        }
+
+        /* Skrin Keputusan */
+        #results-screen {
+            display: none;
+            text-align: center;
+            padding: 40px 20px;
+        }
+
+        #results-message {
+            font-size: 2.5rem;
+            font-weight: 900;
+            color: var(--correct);
+            margin-bottom: 10px;
+            line-height: 1.2;
+        }
+
+        #results-details {
+            font-size: 1.3rem;
+            color: var(--text-color);
+            margin-bottom: 30px;
+        }
+
+        #restart-button {
+            background-color: var(--primary);
+            color: white;
+            padding: 18px 35px;
+            border: none;
+            border-radius: 20px;
+            font-size: 1.4rem;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 6px 0 0 #C75230;
+            transition: all 0.15s;
+        }
+
+        #restart-button:hover {
+            background-color: #C75230;
+            transform: translateY(3px);
+            box-shadow: 0 3px 0 0 #C75230;
+        }
+
+        /* Laporan Kesalahan */
+        #error-report {
+            margin-top: 40px;
+            text-align: left;
+            border-top: 2px dashed #ADD8E6; /* Light Blue */
+            padding-top: 20px;
+        }
+
+        #error-report h3 {
+            font-size: 1.2rem;
+            color: #4682B4;
+            margin-bottom: 15px;
+            font-weight: 700;
+        }
+
+        .error-item {
+            display: flex;
+            align-items: center;
+            margin-bottom: 15px;
+            padding: 10px;
+            background-color: #FFE0E0; /* Merah jambu lembut */
+            border-radius: 12px;
+            border: 1px solid var(--wrong);
+        }
+
+        .error-item-image {
+            width: 60px;
+            height: 60px;
+            border-radius: 10px;
+            margin-right: 15px;
+            object-fit: contain; /* Tukar dari cover ke contain untuk imej yang dijana */
+            border: 2px solid var(--wrong);
+        }
+
+        .error-item-details {
+            font-size: 1rem;
+        }
+
+        .error-item-details strong {
+            color: var(--wrong);
+        }
+        
+        /* Loading Spinner */
+        .spinner {
+            border: 4px solid rgba(0, 0, 0, 0.1);
+            border-top: 4px solid var(--primary);
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin-bottom: 10px;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Confetti (Pure CSS/JS) */
+        #confetti-container {
+            position: fixed; /* Ubah ke fixed supaya meliputi seluruh viewport */
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            pointer-events: none;
+            z-index: 1000;
+        }
+
+        .confetti {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            opacity: 0;
+            border-radius: 50%;
+            animation: fall 3s infinite linear;
+        }
+
+        @keyframes fall {
+            0% { transform: translateY(-100px) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+        }
+
+        /* Tooltip / Petua */
+        #hint-box {
+            background-color: #FFFFE0;
+            border: 2px solid #FFD700;
+            color: #DAA520;
+            padding: 12px;
+            border-radius: 15px;
+            margin-top: 15px;
+            text-align: center;
+            font-size: 1rem;
+            font-weight: 600;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="game-container">
+        <!-- Confetti Container -->
+        <div id="confetti-container"></div>
+
+        <!-- Header UI (Skor, Mute, Hint) -->
+        <div id="header-ui">
+            <div id="score">Skor: 0</div>
+            <div id="controls">
+                <button id="mute-button" aria-label="Kawalan Bunyi">🔊 Bunyi</button>
+                <button id="hint-button" aria-label="Petua">💡 Petua</button>
+            </div>
+        </div>
+
+        <!-- Progress Bar -->
+        <div id="progress-container">
+            <div id="progress-bar"></div>
+        </div>
+
+        <!-- Skrin Permainan (Soalan) -->
+        <div id="question-screen">
+            <div id="question-number">Soalan 1/10</div>
+            
+            <div id="image-container">
+                <!-- Imej dan Loading akan dipaparkan di sini -->
+                <div id="image-loading-state" class="loading-state" style="display: none;">
+                    <div class="spinner"></div>
+                    <p>Memuatkan imej buah...</p>
+                </div>
+                <img id="fruit-image" alt="Imej buah-buahan sedang dimuatkan" style="display: none;">
+            </div>
+
+            <div id="hint-box">
+                Petua: Perhatikan ciri-ciri khas buah!
+            </div>
+
+            <div id="choices-container">
+                <!-- Butang jawapan akan dimuatkan di sini oleh JS -->
+            </div>
+            
+            <button id="next-button" aria-label="Soalan Seterusnya">Seterusnya »</button>
+        </div>
+
+        <!-- Skrin Keputusan -->
+        <div id="results-screen">
+            <div id="results-message"></div>
+            <div id="results-details"></div>
+            <button id="restart-button" aria-label="Mula Permainan Baru">Mula lagi</button>
+            
+            <div id="error-report">
+                <h3>Semakan Jawapan:</h3>
+                <div id="error-list">
+                    <!-- Senarai kesalahan akan dimuatkan di sini -->
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // Data Buah-buahan (Kini dengan prompt penjanaan imej)
+        const FRUITS = [
+            { name: "Rambutan", file: "rambutan.png", hint: "Buah ada mempunyai banyak rambut.", prompt: "A cartoon style, cheerful illustration of a bright red rambutan fruit with green hairy spiky skin and a peeled section showing the white, translucent flesh. Simple background, suitable for children's quiz." },
+            { name: "Durian", file: "durian.png", hint: "Bau buah sangat kuat dan disukai ramai.", prompt: "A cartoon style, cute illustration of a large, spiky, yellowish-green durian fruit, split open to show the creamy yellow flesh. Isolated on a simple background, suitable for children." },
+            { name: "Langsat", file: "langsat.png", hint: "Buah ini seperti anggur dan bentuknya bulat.", prompt: "A cartoon illustration of a bunch of small, round, light brown langsat fruits on a branch, with one fruit peeled to show the white, segmented pulp. Bright and cheerful, for a children's quiz." },
+            { name: "Mangga", file: "mangga.png", hint: "Buah ini apabila masak rasanya manis dan bewarna kuning.", prompt: "A simple, cartoon-style illustration of a ripe yellow mango fruit, sliced in half, showing the juicy orange interior. Bright colours, isolated for a quiz." },
+            { name: "Nanas", file: "nanas.png", hint: "Buah ini memakai mahkota tajam di kepala.", prompt: "A cheerful, cartoon drawing of a pineapple (nanas) with its distinctive crown of leaves and golden, textured skin. Full body, suitable for a children's quiz." },
+            { name: "Betik", file: "betik.png", hint: "Buah ini boleh dibuat jeruk.", prompt: "A soft, cartoon illustration of a ripe orange-yellow papaya (betik), sliced open to reveal the black seeds and smooth inner flesh. Isolated on a plain background." },
+            { name: "Pisang", file: "pisang.png", hint: "Buah ini disukai oleh haiwan monyet.", prompt: "A cute, cartoon bunch of yellow bananas (pisang), with one banana peeled. Bright and appealing, for a kid's quiz." },
+            { name: "Manggis", file: "manggis.png", hint: "Isi buah ini bewarna putih dan rasanya masam.", prompt: "A realistic, yet stylized illustration of a dark purple mangosteen fruit, with the thick outer rind partially removed to expose the white, sweet, segmented flesh inside. Isolated on white." },
+            { name: "Cempedak", file: "cempedak.png", hint: "Buah ini sering dibuat kuih.", prompt: "A detailed, cartoon illustration of a cempedak fruit, showing its bumpy, greenish-yellow skin and the fibrous, golden-yellow flesh when sliced open. Isolated for a quiz." },
+            { name: "Nangka", file: "nangka.png", hint: "Buah ini manis dan kulitnya berduri kecil.", prompt: "A vibrant, cartoon drawing of a large jackfruit (nangka), with some of the spiky exterior visible and a section showing the yellow, fleshy bulbs inside. Isolated for clarity." }
+        ];
+
+        // Pembolehubah Global
+        let quizQuestions = []; // Urutan soalan yang diacak
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let isMuted = false;
+        let errorLog = []; // Menyimpan soalan yang dijawab salah
+        const TOTAL_QUESTIONS = 10;
+        
+        // Elemen DOM
+        const questionScreen = document.getElementById('question-screen');
+        const resultsScreen = document.getElementById('results-screen');
+        const scoreDisplay = document.getElementById('score');
+        const questionNumberDisplay = document.getElementById('question-number');
+        const fruitImage = document.getElementById('fruit-image');
+        const choicesContainer = document.getElementById('choices-container');
+        const nextButton = document.getElementById('next-button');
+        const restartButton = document.getElementById('restart-button');
+        const muteButton = document.getElementById('mute-button');
+        const hintButton = document.getElementById('hint-button');
+        const hintBox = document.getElementById('hint-box');
+        const progressBar = document.getElementById('progress-bar');
+        const confettiContainer = document.getElementById('confetti-container');
+        const imageLoadingState = document.getElementById('image-loading-state'); // Elemen loading
+
+        // Web Audio API untuk Bunyi
+        let audioContext;
+        
+        function getAudioContext() {
+            if (!audioContext) {
+                try {
+                    audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                } catch (e) {
+                    console.error("Web Audio API tidak disokong atau gagal dimulakan.");
+                    return null;
+                }
+            }
+            if (audioContext && audioContext.state === 'suspended') {
+                 audioContext.resume().catch(err => console.error("Gagal menyambung semula AudioContext:", err));
+            }
+            return audioContext;
+        }
+
+        function playSound(type) {
+            if (isMuted) return;
+
+            const ctx = getAudioContext();
+            if (!ctx) return;
+
+            const oscillator = ctx.createOscillator();
+            const gainNode = ctx.createGain();
+            
+            oscillator.connect(gainNode);
+            gainNode.connect(ctx.destination);
+            
+            oscillator.start(ctx.currentTime);
+            
+            if (type === 'correct') {
+                oscillator.type = 'sine';
+                oscillator.frequency.setValueAtTime(440, ctx.currentTime);
+                oscillator.frequency.linearRampToValueAtTime(880, ctx.currentTime + 0.1);
+                gainNode.gain.setValueAtTime(0.5, ctx.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.5);
+                oscillator.stop(ctx.currentTime + 0.5);
+            } else if (type === 'wrong') {
+                oscillator.type = 'sawtooth';
+                oscillator.frequency.setValueAtTime(200, ctx.currentTime);
+                oscillator.frequency.linearRampToValueAtTime(100, ctx.currentTime + 0.2);
+                gainNode.gain.setValueAtTime(0.3, ctx.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.4);
+                oscillator.stop(ctx.currentTime + 0.4);
+            }
+        }
+
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+        }
+        
+        // FUNGSI API BARU: JANA IMEJ
+        async function generateImage(prompt) {
+            const apiKey = ""; 
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/imagen-4.0-generate-001:predict?key=${apiKey}`;
+
+            // Peningkatan kebolehulangan dengan 'seed' rawak
+            const seed = Math.floor(Math.random() * 1000000); 
+
+            const payload = { 
+                instances: { 
+                    prompt: prompt 
+                }, 
+                parameters: { 
+                    "sampleCount": 1,
+                    "aspectRatio": "4:3", // Nisbah aspek yang sesuai untuk kuiz
+                    "seed": seed
+                } 
+            };
+            
+            // Logik Backoff Eksponen untuk memastikan panggilan API berjaya
+            const MAX_RETRIES = 5;
+            for (let i = 0; i < MAX_RETRIES; i++) {
+                try {
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    
+                    if (response.status === 429 && i < MAX_RETRIES - 1) {
+                         // Tunggu dan Cuba Lagi
+                         await new Promise(resolve => setTimeout(resolve, Math.pow(2, i) * 1000));
+                         continue;
+                    }
+
+                    if (!response.ok) {
+                        throw new Error(`HTTP error! status: ${response.status}`);
+                    }
+
+                    const result = await response.json();
+                    
+                    if (result.predictions && result.predictions.length > 0 && result.predictions[0].bytesBase64Encoded) {
+                      const base64Data = result.predictions[0].bytesBase64Encoded;
+                      return `data:image/png;base64,${base64Data}`;
+                    } else {
+                        throw new Error("No image data returned from API.");
+                    }
+                } catch (error) {
+                    console.error(`Attempt ${i + 1} failed:`, error.message);
+                    if (i === MAX_RETRIES - 1) {
+                        return null; // Gagal sepenuhnya selepas percubaan maks
+                    }
+                    // Tunggu sebelum mencuba lagi (Backoff Eksponen)
+                    await new Promise(resolve => setTimeout(resolve, Math.pow(2, i + 1) * 1000));
+                }
+            }
+            return null; // Fallback jika semua percubaan gagal
+        }
+
+        // 1. Mulakan/Tetapkan semula Permainan
+        function startGame() {
+            score = 0;
+            currentQuestionIndex = 0;
+            errorLog = [];
+            
+            quizQuestions = [...FRUITS];
+            shuffleArray(quizQuestions);
+            
+            if (quizQuestions.length > TOTAL_QUESTIONS) {
+                quizQuestions = quizQuestions.slice(0, TOTAL_QUESTIONS);
+            }
+
+            resultsScreen.style.display = 'none';
+            questionScreen.style.display = 'block';
+            confettiContainer.innerHTML = '';
+            
+            loadQuestion();
+        }
+
+        // 2. Muatkan Soalan Baru
+        async function loadQuestion() {
+            if (currentQuestionIndex >= TOTAL_QUESTIONS) {
+                showResults();
+                return;
+            }
+
+            const currentFruit = quizQuestions[currentQuestionIndex];
+            
+            // Sembunyikan butang Seterusnya dan Petua
+            nextButton.style.display = 'none';
+            hintBox.style.display = 'none';
+            
+            // Kemas kini UI header
+            scoreDisplay.textContent = `Skor: ${score}`;
+            questionNumberDisplay.textContent = `Soalan ${currentQuestionIndex + 1}/${TOTAL_QUESTIONS}`;
+            progressBar.style.width = `${(currentQuestionIndex / TOTAL_QUESTIONS) * 100}%`;
+
+            // --- Logik Pemuatan Imej Generatif ---
+            fruitImage.style.display = 'none';
+            imageLoadingState.style.display = 'flex'; // Paparkan loading spinner
+
+            const imageUrl = await generateImage(currentFruit.prompt);
+
+            imageLoadingState.style.display = 'none'; // Sembunyikan loading spinner
+
+            if (imageUrl) {
+                fruitImage.src = imageUrl;
+                fruitImage.alt = `Imej ${currentFruit.name}`;
+                fruitImage.classList.remove('error-state');
+                fruitImage.style.display = 'block';
+            } else {
+                // Fallback jika penjanaan imej gagal
+                fruitImage.classList.add('error-state');
+                fruitImage.alt = `(Placeholder) Imej Gagal Dimuatkan: ${currentFruit.name}`;
+                fruitImage.src = "https://placehold.co/600x400/F44336/FFFFFF?text=Imej+Gagal+Dijana";
+                fruitImage.style.display = 'flex';
+            }
+            // --- Tamat Logik Imej Generatif ---
+            
+            // TETAPKAN PETUA BERDASARKAN BUAH SEMASA
+            hintBox.textContent = `Petua: ${currentFruit.hint}`;
+            
+            // Janaan Pilihan Jawapan
+            generateChoices(currentFruit.name);
+        }
+
+        // 3. Janaan Pilihan Jawapan
+        function generateChoices(correctAnswer) {
+            choicesContainer.innerHTML = '';
+            
+            let incorrectChoices = FRUITS
+                .filter(f => f.name !== correctAnswer)
+                .map(f => f.name);
+            shuffleArray(incorrectChoices);
+            
+            let choices = [correctAnswer, ...incorrectChoices.slice(0, 3)];
+            shuffleArray(choices);
+
+            choices.forEach(choice => {
+                const button = document.createElement('button');
+                button.textContent = choice;
+                button.className = 'choice-button';
+                button.setAttribute('aria-label', `Pilih ${choice}`);
+                button.onclick = () => handleChoice(button, choice, correctAnswer);
+                choicesContainer.appendChild(button);
+            });
+        }
+
+        // 4. Pengendalian Pilihan Pengguna
+        function handleChoice(selectedButton, selectedAnswer, correctAnswer) {
+            Array.from(choicesContainer.children).forEach(btn => {
+                btn.onclick = null;
+                btn.classList.add('disabled');
+            });
+
+            if (selectedAnswer === correctAnswer) {
+                score++;
+                playSound('correct');
+                selectedButton.classList.add('correct');
+                selectedButton.innerHTML += ' <span class="feedback-icon">✓</span>';
+            } else {
+                playSound('wrong');
+                selectedButton.classList.add('wrong');
+                selectedButton.innerHTML += ' <span class="feedback-icon">✗</span>';
+                
+                errorLog.push({
+                    question: quizQuestions[currentQuestionIndex],
+                    wrongAnswer: selectedAnswer
+                });
+
+                Array.from(choicesContainer.children).forEach(btn => {
+                    if (btn.textContent.includes(correctAnswer)) {
+                        setTimeout(() => {
+                             btn.classList.add('correct');
+                             btn.innerHTML += ' <span class="feedback-icon">✓</span>';
+                        }, 500);
+                    }
+                });
+            }
+            
+            scoreDisplay.textContent = `Skor: ${score}`;
+
+            setTimeout(() => {
+                nextButton.style.display = 'block';
+                nextButton.focus();
+            }, 1200);
+        }
+
+        // 5. Paparkan Keputusan
+        function showResults() {
+            questionScreen.style.display = 'none';
+            progressBar.style.width = '100%'; 
+
+            document.getElementById('results-message').textContent = `Tahniah! Anda mendapat ${score}/${TOTAL_QUESTIONS} markah.`;
+            
+            let finalMessage = "Teruskan berusaha! Semak semula jawapan anda di bawah.";
+            const resultsMessageElement = document.getElementById('results-message');
+            
+            resultsMessageElement.style.color = 'var(--correct)';
+
+            if (score === TOTAL_QUESTIONS) {
+                finalMessage = "Cemerlang! Anda seorang pakar buah-buahan!";
+                launchConfetti();
+            } else if (score >= 7) {
+                finalMessage = "Bagus! Anda mengenal kebanyakan buah-buahan.";
+                resultsMessageElement.style.color = '#FFA500';
+            } else {
+                resultsMessageElement.style.color = 'var(--wrong)';
+            }
+            
+            document.getElementById('results-details').textContent = finalMessage;
+            
+            generateErrorReport();
+
+            resultsScreen.style.display = 'block';
+            restartButton.focus();
+        }
+
+        // 6. Janaan Laporan Kesalahan
+        function generateErrorReport() {
+            const errorList = document.getElementById('error-list');
+            errorList.innerHTML = '';
+            
+            if (errorLog.length === 0) {
+                errorList.innerHTML = '<p style="color: var(--correct); font-weight: 600;">Anda menjawab SEMUA soalan dengan betul! Tiada kesalahan untuk dilaporkan.</p>';
+                return;
+            }
+
+            errorLog.forEach(log => {
+                const item = document.createElement('div');
+                item.className = 'error-item';
+                
+                // Imej (dengan fallback placeholder - tidak boleh menjana semula di sini)
+                const img = document.createElement('img');
+                // Tidak boleh memanggil API lagi, jadi guna placeholder yang ringkas
+                img.src = "https://placehold.co/60x60/4682B4/FFFFFF?text=?"; 
+                img.alt = log.question.name;
+                img.className = 'error-item-image';
+                
+                // Butiran
+                const details = document.createElement('div');
+                details.className = 'error-item-details';
+                details.innerHTML = `
+                    <p>Soalan: Buah ${log.question.name} (Imej Dijana Semula)</p>
+                    <p>Jawapan Salah: <strong>${log.wrongAnswer}</strong></p>
+                    <p>Jawapan Betul: ${log.question.name}</p>
+                `;
+
+                item.appendChild(img);
+                item.appendChild(details);
+                errorList.appendChild(item);
+            });
+        }
+
+        // --- Animasi Tambahan ---
+
+        function launchConfetti() {
+            confettiContainer.innerHTML = '';
+            const colors = ['#FFD700', '#4CAF50', '#6495ED', '#FF7F50', '#9370DB', '#F44336'];
+            const numConfetti = 75;
+
+            for (let i = 0; i < numConfetti; i++) {
+                const flake = document.createElement('div');
+                flake.className = 'confetti';
+                flake.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                
+                flake.style.left = `${Math.random() * 100}vw`;
+                flake.style.top = `${-20 + Math.random() * 20}vh`;
+                flake.style.animationDelay = `${Math.random() * 3}s`;
+                flake.style.width = flake.style.height = `${8 + Math.random() * 10}px`; 
+                flake.style.animationDuration = `${3 + Math.random() * 2}s`;
+
+                confettiContainer.appendChild(flake);
+            }
+
+            setTimeout(() => {
+                confettiContainer.innerHTML = '';
+            }, 5000);
+        }
+
+        // --- Event Listeners ---
+
+        muteButton.addEventListener('click', () => {
+            isMuted = !isMuted;
+            muteButton.textContent = isMuted ? '🔇 Bunyi' : '🔊 Bunyi';
+            muteButton.setAttribute('aria-label', isMuted ? 'Bunyi Dimatikan' : 'Bunyi Dihidupkan');
+            if (!isMuted) {
+                getAudioContext(); 
+            }
+        });
+
+        hintButton.addEventListener('click', () => {
+            hintBox.style.display = hintBox.style.display === 'block' ? 'none' : 'block';
+        });
+
+        nextButton.addEventListener('click', () => {
+            currentQuestionIndex++;
+            loadQuestion();
+        });
+
+        restartButton.addEventListener('click', () => {
+            startGame();
+        });
+
+        window.onload = function() {
+            startGame();
+            getAudioContext(); 
+        };
+
+    </script>
+
+</body>
+</html>
